@@ -1,0 +1,14 @@
+@import "tailwindcss";
+
+@source "../views/**/*.blade.php";
+@source "../../app/**/*.php";
+
+@theme {
+    --color-navy: #0b2a66;
+
+    --color-brand: #14a79a;
+    --color-brand-dark: #0e8a7f;
+    --color-brand-light: #e6f6f4;
+
+    --font-sans: "Montserrat", ui-sans-serif, system-ui, sans-serif;
+}
