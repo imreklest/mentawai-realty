@@ -6,42 +6,47 @@
   <section class="bg-linear-to-br from-navy to-[#12408f] text-white">
     <div class="mx-auto max-w-6xl px-4 py-14 sm:py-20">
       <p class="text-sm font-semibold uppercase tracking-widest text-brand">
-        Real Estate Agency &amp; Property Consultant
+        {{ __('home.hero.subtitle') }}
       </p>
 
       <h1 class="mt-3 max-w-2xl text-3xl font-extrabold leading-tight sm:text-5xl">
-        Temukan tanah dan properti impian di Kepulauan Mentawai
+        {{ __('home.hero.title') }}
       </h1>
 
       <p class="mt-4 max-w-xl text-white/80">
-        Kavling, rumah, lahan, hingga tanah untuk resort.
-        Konsultasi gratis dengan tim {{ $settings->site_name }}.
+        {{ __('home.hero.description', [
+            'site_name' => $settings->site_name,
+        ]) }}
       </p>
     </div>
   </section>
 
   <!-- Search Filter -->
   <section class="mx-auto -mt-8 max-w-6xl px-4">
-    <form method="GET" action="{{ url('/') }}#properti"
+    <form method="GET" action="{{ route('home', ['locale' => app()->getLocale()]) }}#properti"
       class="grid gap-3 rounded-2xl bg-white p-4 shadow-xl ring-1 ring-slate-100 sm:grid-cols-4">
 
-      <input type="text" name="lokasi" value="{{ request('lokasi') }}" placeholder="Lokasi atau nama properti"
+      <input type="text" name="lokasi" value="{{ request('lokasi') }}" placeholder="{{ __('home.search.location') }}"
         class="rounded-lg border border-slate-200 px-3 py-2.5 text-sm focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand">
 
-      <select name="harga"
-        class="rounded-lg border border-slate-200 px-3 py-2.5 text-sm focus:border-brand focus:outline-none">
-        <option value="">Semua Harga</option>
+      <select name="harga" class="rounded-lg border border-slate-200 px-3 py-2.5 text-sm">
 
-        @foreach ($ranges as $key => $range)
-          <option value="{{ $key }}" {{ $key == request('harga') ? 'selected' : '' }}>
-            {{ $range[0] }}
+        <option value="">
+          {{ __('home.search.all_prices') }}
+        </option>
+
+        @foreach ($ranges as $key => $priceRange)
+          <option value="{{ $key }}" {{ $key == $range ? 'selected' : '' }}>
+
+            {{ app()->getLocale() === 'en' ? $priceRange[3] ?? $priceRange[0] : $priceRange[0] }}
+
           </option>
         @endforeach
+
       </select>
 
-      <select name="sertifikat"
-        class="rounded-lg border border-slate-200 px-3 py-2.5 text-sm focus:border-brand focus:outline-none">
-        <option value="">Semua sertifikat</option>
+      <select name="sertifikat" class="rounded-lg border border-slate-200 px-3 py-2.5 text-sm">
+        <option value="">{{ __('home.search.all_certificates') }}</option>
 
         @foreach ($certificates as $certificate)
           <option value="{{ $certificate }}" {{ $certificate == request('sertifikat') ? 'selected' : '' }}>
@@ -50,9 +55,8 @@
         @endforeach
       </select>
 
-      <button type="submit"
-        class="rounded-lg bg-brand px-4 py-2.5 text-sm font-bold text-white transition hover:bg-brand-dark">
-        Cari Properti
+      <button type="submit" class="rounded-lg bg-brand px-4 py-2.5 text-sm font-bold text-white">
+        {{ __('home.search.button') }}
       </button>
     </form>
   </section>
@@ -62,27 +66,30 @@
 
     <div class="flex items-end justify-between">
       <h2 class="text-2xl font-extrabold">
-        Properti Tersedia
+        {{ __('home.property.title') }}
       </h2>
 
       <p class="text-sm text-slate-500">
-        {{ $items->count() }} properti
+        {{ __('home.property.count', ['count' => $items->count()]) }}
       </p>
     </div>
 
     @if ($items->isEmpty())
       <div class="mt-6 rounded-2xl border border-dashed border-slate-300 p-10 text-center text-slate-500">
-        Belum ada properti yang cocok.
+        {{ __('home.property.empty') }}
 
-        <a href="{{ url('/') }}" class="font-semibold text-brand">
-          Tampilkan semua
+        <a href="{{ route('home', ['locale' => app()->getLocale()]) }}" class="font-semibold text-brand">
+          {{ __('home.property.show_all') }}
         </a>
       </div>
     @else
       <div class="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
 
         @foreach ($items as $p)
-          <a href="{{ route('property.detail', $p->slug) }}"
+          <a href="{{ route('property.detail', [
+              'locale' => app()->getLocale(),
+              'slug' => $p->slug,
+          ]) }}"
             class="group overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-100 transition hover:-translate-y-1 hover:shadow-lg">
 
             <div class="aspect-4/3 overflow-hidden bg-slate-100">
@@ -109,10 +116,12 @@
               </p>
 
               <p class="mt-1 text-xs text-slate-500">
-                Tanah {{ number_format($p->land_area, 0, ',', '.') }} m²
+                {{ __('home.property.land') }}
+                {{ number_format($p->land_area, 0, ',', '.') }} m²
 
                 @if ($p->building_area)
-                  &middot; Bangunan
+                  &middot;
+                  {{ __('home.property.building') }}
                   {{ number_format($p->building_area, 0, ',', '.') }} m²
                 @endif
               </p>

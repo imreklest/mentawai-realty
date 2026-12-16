@@ -199,12 +199,22 @@
 
                   <div>
                     <label class="{{ $labelClass }}">
-                      Nama Pilihan
+                      Label Indonesia
                     </label>
 
                     <input type="text" name="price_ranges[{{ $index }}][label]"
                       value="{{ old("price_ranges.$index.label", $range['label']) }}" required
                       placeholder="Contoh: Di bawah Rp500 juta" class="{{ $inputClass }}">
+                  </div>
+
+                  <div>
+                    <label class="{{ $labelClass }}">
+                      Label English
+                    </label>
+
+                    <input type="text" name="price_ranges[{{ $index }}][label_en]"
+                      value="{{ old("price_ranges.$index.label_en", $range['label_en']) }}" required
+                      placeholder="Example: Under IDR 500 million" class="{{ $inputClass }}">
                   </div>
 
                   <div>
@@ -368,13 +378,23 @@
 
           <div class="mb-6">
             <label class="{{ $labelClass }}">
-              Judul Bagian
+              Judul Indonesia
             </label>
 
             <input type="text" name="about_title" value="{{ old('about_title', $aboutTitle) }}" required
               maxlength="150" placeholder="Contoh: Mengapa Mentawai Realty?" class="{{ $inputClass }}">
           </div>
 
+          <div class="mb-6">
+            <label class="{{ $labelClass }}">
+              Judul English
+            </label>
+
+            <input type="text" name="about_title_en" value="{{ old('about_title_en', $aboutTitleEn) }}" required
+              maxlength="150" placeholder="Example: Why Choose Mentawai Realty?" class="{{ $inputClass }}">
+          </div>
+
+          {{-- INDONESIA --}}
           <div id="about-feature-container" class="space-y-4">
             @foreach ($aboutFeatures as $index => $feature)
               <div class="about-feature-item rounded-xl border border-slate-200 bg-slate-50/60 p-4">
@@ -390,39 +410,57 @@
 
                   <button type="button"
                     class="remove-about-feature inline-flex items-center gap-1 rounded-lg px-3 py-2 text-xs font-semibold text-red-500 transition hover:bg-red-50">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none"
-                      stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M3 6h18" />
-                      <path d="M8 6V4h8v2" />
-                      <path d="m19 6-1 14H6L5 6" />
-                      <path d="M10 11v5" />
-                      <path d="M14 11v5" />
-                    </svg>
                     Hapus
                   </button>
                 </div>
 
                 <div class="space-y-4">
-
                   <div>
-                    <label class="{{ $labelClass }}">
-                      Judul Keunggulan
-                    </label>
-
+                    <label class="{{ $labelClass }}">Judul Keunggulan</label>
                     <input type="text" name="about_features[{{ $index }}][title]"
                       value="{{ old("about_features.$index.title", $feature['title']) }}" required maxlength="100"
                       placeholder="Contoh: Properti terverifikasi" class="{{ $inputClass }}">
                   </div>
 
                   <div>
-                    <label class="{{ $labelClass }}">
-                      Deskripsi
-                    </label>
-
+                    <label class="{{ $labelClass }}">Deskripsi</label>
                     <textarea name="about_features[{{ $index }}][description]" rows="3" required maxlength="500"
                       placeholder="Jelaskan keunggulan tersebut..." class="{{ $inputClass }}">{{ old("about_features.$index.description", $feature['description']) }}</textarea>
                   </div>
+                </div>
+              </div>
+            @endforeach
+          </div>
 
+          {{-- ENGLISH --}}
+          <div id="about-feature-en-container" class="space-y-4">
+            @foreach ($aboutFeaturesEn as $index => $feature)
+              <div class="about-feature-item-en rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+
+                <div class="mb-4 flex items-center justify-between">
+                  <span class="text-sm font-bold text-slate-700">
+                    Advantage {{ $index + 1 }}
+                  </span>
+
+                  <button type="button"
+                    class="remove-about-feature-en rounded-lg px-3 py-2 text-xs font-semibold text-red-500 hover:bg-red-50">
+                    Hapus
+                  </button>
+                </div>
+
+                <div class="space-y-4">
+                  <div>
+                    <label class="{{ $labelClass }}">Advantage Title (English)</label>
+                    <input type="text" name="about_features_en[{{ $index }}][title]"
+                      value="{{ old("about_features_en.$index.title", $feature['title']) }}" required maxlength="100"
+                      placeholder="Example: Verified Properties" class="{{ $inputClass }}">
+                  </div>
+
+                  <div>
+                    <label class="{{ $labelClass }}">Description (English)</label>
+                    <textarea name="about_features_en[{{ $index }}][description]" rows="3" required maxlength="500"
+                      placeholder="Describe this advantage..." class="{{ $inputClass }}">{{ old("about_features_en.$index.description", $feature['description']) }}</textarea>
+                  </div>
                 </div>
               </div>
             @endforeach
@@ -532,8 +570,6 @@
 @endsection
 
 
-
-
 @push('scripts')
   <script>
     document.addEventListener('DOMContentLoaded', function() {
@@ -575,14 +611,16 @@
 
       const labelClass = 'block text-sm font-semibold text-slate-700';
 
+
+      // =====================================================
+      // PRICE RANGE
+      // =====================================================
+
       const priceContainer = document.getElementById('price-range-container');
       const addPriceButton = document.getElementById('add-price-range');
 
       if (priceContainer && addPriceButton) {
 
-        let priceIndex = priceContainer.querySelectorAll('.price-range-item').length;
-
-        // Update nomor urut
         function updatePriceNumbers() {
 
           priceContainer.querySelectorAll('.price-range-item').forEach((item, index) => {
@@ -593,12 +631,22 @@
               number.textContent = index + 1;
             }
 
+            item.querySelectorAll('input[name]').forEach((field) => {
+
+              field.name = field.name.replace(
+                /^price_ranges\[\d+\]/,
+                `price_ranges[${index}]`
+              );
+
+            });
+
           });
 
         }
 
-        // Tambah rentang harga
         addPriceButton.addEventListener('click', function() {
+
+          const priceIndex = priceContainer.querySelectorAll('.price-range-item').length;
 
           const item = document.createElement('div');
 
@@ -627,17 +675,29 @@
 
                 </div>
 
-                <div class="grid gap-4 md:grid-cols-3">
+                <div class="grid gap-4 md:grid-cols-4">
 
                     <div>
                         <label class="${labelClass}">
-                            Nama Pilihan
+                            Label Indonesia
                         </label>
 
                         <input type="text"
                             name="price_ranges[${priceIndex}][label]"
                             required
                             placeholder="Contoh: Di bawah Rp500 juta"
+                            class="${inputClass}">
+                    </div>
+
+                    <div>
+                        <label class="${labelClass}">
+                            Label English
+                        </label>
+
+                        <input type="text"
+                            name="price_ranges[${priceIndex}][label_en]"
+                            required
+                            placeholder="Example: Under IDR 500 million"
                             class="${inputClass}">
                     </div>
 
@@ -691,25 +751,19 @@
 
           priceContainer.appendChild(item);
 
-          priceIndex++;
-
           updatePriceNumbers();
 
         });
 
-
-        // Hapus rentang harga
         priceContainer.addEventListener('click', function(event) {
 
           const button = event.target.closest('.remove-price-range');
 
-          if (button) {
+          if (!button) return;
 
-            button.closest('.price-range-item').remove();
+          button.closest('.price-range-item').remove();
 
-            updatePriceNumbers();
-
-          }
+          updatePriceNumbers();
 
         });
 
@@ -717,12 +771,12 @@
 
       }
 
+
       const certificateContainer = document.getElementById('certificate-container');
       const addCertificateButton = document.getElementById('add-certificate');
 
       if (certificateContainer && addCertificateButton) {
 
-        // Tambah sertifikat
         addCertificateButton.addEventListener('click', function() {
 
           const item = document.createElement('div');
@@ -756,33 +810,32 @@
 
         });
 
-
-        // Hapus sertifikat
         certificateContainer.addEventListener('click', function(event) {
 
           const button = event.target.closest('.remove-certificate');
 
-          if (button) {
+          if (!button) return;
 
-            button.closest('.certificate-item').remove();
-
-          }
+          button.closest('.certificate-item').remove();
 
         });
 
       }
 
       const featureContainer = document.getElementById('about-feature-container');
+      const featureEnContainer = document.getElementById('about-feature-en-container');
       const addFeatureButton = document.getElementById('add-about-feature');
 
-      if (featureContainer && addFeatureButton) {
+      if (featureContainer && featureEnContainer && addFeatureButton) {
 
-        let featureIndex = featureContainer.querySelectorAll('.about-feature-item').length;
-
-        // Update nomor urut
         function updateFeatureNumbers() {
 
-          featureContainer.querySelectorAll('.about-feature-item').forEach((item, index) => {
+          const idItems = featureContainer.querySelectorAll('.about-feature-item');
+          const enItems = featureEnContainer.querySelectorAll('.about-feature-item-en');
+
+          idItems.forEach((item, index) => {
+
+            item.dataset.featureIndex = index;
 
             const number = item.querySelector('.about-feature-number');
 
@@ -790,17 +843,51 @@
               number.textContent = index + 1;
             }
 
+            item.querySelectorAll('input[name], textarea[name]').forEach((field) => {
+
+              field.name = field.name.replace(
+                /^about_features\[\d+\]/,
+                `about_features[${index}]`
+              );
+
+            });
+
+          });
+
+          enItems.forEach((item, index) => {
+
+            item.dataset.featureIndex = index;
+
+            const number = item.querySelector('.about-feature-number-en');
+
+            if (number) {
+              number.textContent = `Advantage ${index + 1}`;
+            }
+
+            item.querySelectorAll('input[name], textarea[name]').forEach((field) => {
+
+              field.name = field.name.replace(
+                /^about_features_en\[\d+\]/,
+                `about_features_en[${index}]`
+              );
+
+            });
+
           });
 
         }
 
 
-        // Tambah keunggulan
+        // Tambah keunggulan kedua bahasa sekaligus
         addFeatureButton.addEventListener('click', function() {
 
+          const featureIndex = featureContainer.querySelectorAll('.about-feature-item').length;
+
+          // Indonesia
           const item = document.createElement('div');
 
           item.className = 'about-feature-item rounded-xl border border-slate-200 bg-slate-50/60 p-4';
+          item.dataset.featureIndex = featureIndex;
 
           item.innerHTML = `
 
@@ -860,30 +947,125 @@
 
             `;
 
-          featureContainer.appendChild(item);
 
-          featureIndex++;
+          // English
+          const itemEn = document.createElement('div');
+
+          itemEn.className = 'about-feature-item-en rounded-xl border border-slate-200 bg-slate-50/60 p-4';
+          itemEn.dataset.featureIndex = featureIndex;
+
+          itemEn.innerHTML = `
+
+                <div class="mb-4 flex items-center justify-between">
+
+                    <span class="about-feature-number-en text-sm font-bold text-slate-700">
+                        Advantage ${featureIndex + 1}
+                    </span>
+
+                    <button type="button"
+                        class="remove-about-feature-en inline-flex items-center gap-1 rounded-lg px-3 py-2 text-xs font-semibold text-red-500 transition hover:bg-red-50">
+
+                        ${deleteIcon}
+
+                        Remove
+
+                    </button>
+
+                </div>
+
+                <div class="space-y-4">
+
+                    <div>
+                        <label class="${labelClass}">
+                            Advantage Title (English)
+                        </label>
+
+                        <input type="text"
+                            name="about_features_en[${featureIndex}][title]"
+                            required
+                            maxlength="100"
+                            placeholder="Example: Verified Properties"
+                            class="${inputClass}">
+                    </div>
+
+                    <div>
+                        <label class="${labelClass}">
+                            Description (English)
+                        </label>
+
+                        <textarea
+                            name="about_features_en[${featureIndex}][description]"
+                            rows="3"
+                            required
+                            maxlength="500"
+                            placeholder="Describe this advantage..."
+                            class="${inputClass}"></textarea>
+                    </div>
+
+                </div>
+
+            `;
+
+
+          featureContainer.appendChild(item);
+          featureEnContainer.appendChild(itemEn);
 
           updateFeatureNumbers();
 
         });
 
 
-        // Hapus keunggulan
+        // Hapus keunggulan Indonesia beserta pasangan English
         featureContainer.addEventListener('click', function(event) {
 
           const button = event.target.closest('.remove-about-feature');
 
-          if (button) {
+          if (!button) return;
 
-            button.closest('.about-feature-item').remove();
+          const item = button.closest('.about-feature-item');
+          const index = Array.from(featureContainer.children).indexOf(item);
 
-            updateFeatureNumbers();
+          item.remove();
 
+          const pairedItem = featureEnContainer.querySelector(
+            `.about-feature-item-en[data-feature-index="${index}"]`
+          );
+
+          if (pairedItem) {
+            pairedItem.remove();
           }
+
+          updateFeatureNumbers();
 
         });
 
+
+        // Hapus keunggulan English beserta pasangan Indonesia
+        featureEnContainer.addEventListener('click', function(event) {
+
+          const button = event.target.closest('.remove-about-feature-en');
+
+          if (!button) return;
+
+          const item = button.closest('.about-feature-item-en');
+          const index = Array.from(featureEnContainer.children).indexOf(item);
+
+          item.remove();
+
+          const pairedItem = featureContainer.querySelector(
+            `.about-feature-item[data-feature-index="${index}"]`
+          );
+
+          if (pairedItem) {
+            pairedItem.remove();
+          }
+
+          updateFeatureNumbers();
+
+        });
+
+
+        // Inisialisasi
         updateFeatureNumbers();
 
       }

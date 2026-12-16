@@ -25,7 +25,8 @@
         Pengaturan
       </a>
 
-      <a href="{{ route('home') }}" target="_blank" class="rounded-lg px-3 py-1.5 hover:bg-white/10">
+      <a href="{{ route('home', ['locale' => app()->getLocale()]) }}" target="_blank"
+        class="rounded-lg px-3 py-1.5 hover:bg-white/10">
         Lihat situs
       </a>
 

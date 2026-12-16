@@ -12,7 +12,7 @@ class AdminSettingController extends Controller
     public function index()
     {
         $settings = DB::table('settings as s')
-            ->join('admins as a', 's.updated_by', '=', 'a.id')
+            ->leftJoin('admins as a', 's.updated_by', '=', 'a.id')
             ->where('s.id', 1)
             ->select(
                 's.*',
@@ -30,50 +30,64 @@ class AdminSettingController extends Controller
             true
         ) ?: [];
 
-        // Default jika belum ada pengaturan
+        // Default rentang harga
         if (empty($priceRanges)) {
             $priceRanges = [
                 [
                     'label' => 'Di bawah Rp500 juta',
+                    'label_en' => 'Under IDR 500 million',
                     'min' => 0,
                     'max' => 500000000,
                 ],
                 [
                     'label' => 'Rp500 juta - Rp1 miliar',
+                    'label_en' => 'IDR 500 million - IDR 1 billion',
                     'min' => 500000000,
                     'max' => 1000000000,
                 ],
                 [
                     'label' => 'Rp1 - 2 miliar',
+                    'label_en' => 'IDR 1 - 2 billion',
                     'min' => 1000000000,
                     'max' => 2000000000,
                 ],
                 [
                     'label' => 'Di atas Rp2 miliar',
+                    'label_en' => 'Above IDR 2 billion',
                     'min' => 2000000000,
                     'max' => null,
                 ],
             ];
         } else {
-            // Format data JSON lama: key => [label, min, max]
-            $priceRanges = collect($priceRanges)->map(function ($range) {
-                if (isset($range['label'])) {
-                    return $range;
-                }
+            // Kompatibel dengan format JSON lama dan baru
+            $priceRanges = collect($priceRanges)
+                ->map(function ($range) {
+                    if (isset($range['label'])) {
+                        return [
+                            'label' => $range['label'] ?? '',
+                            'label_en' => $range['label_en'] ?? '',
+                            'min' => $range['min'] ?? 0,
+                            'max' => $range['max'] ?? null,
+                        ];
+                    }
 
-                return [
-                    'label' => $range[0] ?? '',
-                    'min' => $range[1] ?? 0,
-                    'max' => $range[2] ?? null,
-                ];
-            })->values()->all();
+                    return [
+                        'label' => $range[0] ?? '',
+                        'label_en' => $range[3] ?? '',
+                        'min' => $range[1] ?? 0,
+                        'max' => $range[2] ?? null,
+                    ];
+                })
+                ->values()
+                ->all();
         }
 
+        // Default sertifikat
         if (empty($certificates)) {
             $certificates = ['SHM', 'SHGB', 'HGB', 'AJB', 'Girik'];
         }
 
-
+        // Default About Indonesia
         $defaultAboutTitle = 'Mengapa Mentawai Realty?';
 
         $defaultAboutFeatures = [
@@ -91,20 +105,46 @@ class AdminSettingController extends Controller
             ],
         ];
 
+        // Default About English
+        $defaultAboutTitleEn = 'Why Choose Mentawai Realty?';
+
+        $defaultAboutFeaturesEn = [
+            [
+                'title' => 'Verified Properties',
+                'description' => 'We check the completeness of documents and property certificates for every listing.',
+            ],
+            [
+                'title' => 'Direct Consultation',
+                'description' => 'Ask us about prices, locations, and the buying and selling process through WhatsApp.',
+            ],
+            [
+                'title' => 'Local Mentawai Expertise',
+                'description' => 'We help you find land that suits your needs, whether for residential, business, or investment purposes.',
+            ],
+        ];
+
         $aboutTitle = $settings->about_title ?: $defaultAboutTitle;
+
+        $aboutTitleEn = $settings->about_title_en ?: $defaultAboutTitleEn;
 
         $aboutFeatures = json_decode(
             $settings->about_features ?? '[]',
             true
         ) ?: $defaultAboutFeatures;
 
+        $aboutFeaturesEn = json_decode(
+            $settings->about_features_en ?? '[]',
+            true
+        ) ?: $defaultAboutFeaturesEn;
 
         return view('admin.settings.index', compact(
             'settings',
             'priceRanges',
             'certificates',
             'aboutTitle',
-            'aboutFeatures'
+            'aboutTitleEn',
+            'aboutFeatures',
+            'aboutFeaturesEn'
         ));
     }
 
@@ -117,6 +157,7 @@ class AdminSettingController extends Controller
 
             'price_ranges' => 'nullable|array',
             'price_ranges.*.label' => 'required|string|max:100',
+            'price_ranges.*.label_en' => 'required|string|max:100',
             'price_ranges.*.min' => 'required|integer|min:0',
             'price_ranges.*.max' => 'nullable|integer|min:0',
 
@@ -124,15 +165,23 @@ class AdminSettingController extends Controller
             'certificates.*' => 'required|string|max:50',
 
             'about_title' => 'required|string|max:150',
+            'about_title_en' => 'required|string|max:150',
+
             'about_features' => 'nullable|array',
             'about_features.*.title' => 'required|string|max:100',
             'about_features.*.description' => 'required|string|max:500',
+
+            'about_features_en' => 'nullable|array',
+            'about_features_en.*.title' => 'required|string|max:100',
+            'about_features_en.*.description' => 'required|string|max:500',
         ], [
-            'price_ranges.*.label.required' => 'Nama rentang harga wajib diisi.',
+            'price_ranges.*.label.required' => 'Nama rentang harga Indonesia wajib diisi.',
+            'price_ranges.*.label_en.required' => 'Nama rentang harga English wajib diisi.',
             'price_ranges.*.min.required' => 'Harga minimum wajib diisi.',
             'price_ranges.*.min.integer' => 'Harga minimum harus berupa angka.',
             'price_ranges.*.max.integer' => 'Harga maksimum harus berupa angka.',
             'certificates.*.required' => 'Nama sertifikat tidak boleh kosong.',
+            'about_title_en.required' => 'Judul About dalam bahasa Inggris wajib diisi.',
         ]);
 
         // Validasi harga maksimum tidak boleh lebih kecil dari minimum
@@ -150,12 +199,13 @@ class AdminSettingController extends Controller
             }
         }
 
-        // Buat key otomatis dari nama rentang harga
+        // Simpan rentang harga Indonesia dan English
         $priceRanges = [];
         $usedKeys = [];
 
         foreach ($request->input('price_ranges', []) as $range) {
             $label = trim($range['label']);
+            $labelEn = trim($range['label_en']);
 
             $key = Str::slug($label);
 
@@ -172,12 +222,14 @@ class AdminSettingController extends Controller
 
             $usedKeys[] = $key;
 
+            // Index 0-2 tetap kompatibel dengan format sebelumnya
             $priceRanges[$key] = [
                 $label,
                 (int) $range['min'],
                 ($range['max'] ?? '') === ''
                     ? null
                     : (int) $range['max'],
+                $labelEn,
             ];
         }
 
@@ -189,7 +241,7 @@ class AdminSettingController extends Controller
             ->values()
             ->all();
 
-        // Normalisasi nomor WhatsApp menjadi format 62
+        // Normalisasi nomor WhatsApp ke format 62
         $whatsapp = preg_replace(
             '/\D/',
             '',
@@ -202,7 +254,19 @@ class AdminSettingController extends Controller
             $whatsapp = '62' . $whatsapp;
         }
 
+        // Simpan fitur About Indonesia
         $aboutFeatures = collect($request->input('about_features', []))
+            ->map(function ($feature) {
+                return [
+                    'title' => trim($feature['title']),
+                    'description' => trim($feature['description']),
+                ];
+            })
+            ->values()
+            ->all();
+
+        // Simpan fitur About English
+        $aboutFeaturesEn = collect($request->input('about_features_en', []))
             ->map(function ($feature) {
                 return [
                     'title' => trim($feature['title']),
@@ -220,15 +284,32 @@ class AdminSettingController extends Controller
                 'site_name' => $validated['site_name'],
                 'whatsapp_number' => $whatsapp,
                 'wa_message_template' => $validated['wa_message_template'],
-                'price_ranges' => json_encode($priceRanges),
-                'certificates' => json_encode($certificates),
+
+                'price_ranges' => json_encode(
+                    $priceRanges,
+                    JSON_UNESCAPED_UNICODE
+                ),
+
+                'certificates' => json_encode(
+                    $certificates,
+                    JSON_UNESCAPED_UNICODE
+                ),
+
                 'about_title' => $validated['about_title'],
+                'about_title_en' => $validated['about_title_en'],
+
                 'about_features' => json_encode(
                     $aboutFeatures,
                     JSON_UNESCAPED_UNICODE
                 ),
-                'updated_by'   => $adminId,
-                'updated_at'   => now()
+
+                'about_features_en' => json_encode(
+                    $aboutFeaturesEn,
+                    JSON_UNESCAPED_UNICODE
+                ),
+
+                'updated_by' => $adminId,
+                'updated_at' => now(),
             ]
         );
 

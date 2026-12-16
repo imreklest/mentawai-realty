@@ -17,12 +17,12 @@
     <div class="text-sm sm:text-right">
 
       <p class="text-white/70">
-        WhatsApp
+        Email
       </p>
 
       <a href="" target="_blank" rel="noopener noreferrer" class="text-lg font-bold text-brand">
 
-        {{ $settings->whatsapp_number ?? '' }}
+        {{ $settings->email ?? '' }}
 
       </a>
 

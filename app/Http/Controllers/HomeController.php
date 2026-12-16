@@ -16,21 +16,25 @@ class HomeController extends Controller
                 'Di bawah Rp500 juta',
                 0,
                 500000000,
+                'Under IDR 500 million',
             ],
             '500-1m' => [
                 'Rp500 juta - Rp1 miliar',
                 500000000,
                 1000000000,
+                'IDR 500 million - 1 billion',
             ],
             '1-2m' => [
                 'Rp1 - 2 miliar',
                 1000000000,
                 2000000000,
+                'IDR 1 - 2 billion',
             ],
             'di-atas-2m' => [
                 'Di atas Rp2 miliar',
                 2000000000,
                 null,
+                'Above IDR 2 billion',
             ],
         ];
 
@@ -107,7 +111,7 @@ class HomeController extends Controller
         $waUrl = 'https://wa.me/' . $settings->whatsapp_number
             . '?text=' . urlencode($message);
 
-        $defaultAboutTitle = 'Mengapa ' . ($settings->site_name ?? 'Mentawai Realty') . '?';
+        $locale = app()->getLocale();
 
         $defaultAboutFeatures = [
             [
@@ -124,12 +128,40 @@ class HomeController extends Controller
             ],
         ];
 
-        $aboutTitle = $settings->about_title ?: $defaultAboutTitle;
+        $defaultAboutFeaturesEn = [
+            [
+                'title' => 'Verified Properties',
+                'description' => 'Every listing is checked for document completeness and certificate type.',
+            ],
+            [
+                'title' => 'Direct Consultation',
+                'description' => 'Ask about prices, locations, and buying or selling processes directly via WhatsApp.',
+            ],
+            [
+                'title' => 'Local Area Expertise',
+                'description' => 'We help you find land that suits your goals, whether residential, commercial, or investment.',
+            ],
+        ];
 
-        $aboutFeatures = json_decode(
-            $settings->about_features ?? '[]',
-            true
-        ) ?: $defaultAboutFeatures;
+        if ($locale === 'en') {
+
+            $aboutTitle = $settings->about_title_en
+                ?: 'Why Choose ' . ($settings->site_name ?? 'Mentawai Realty') . '?';
+
+            $aboutFeatures = json_decode(
+                $settings->about_features_en ?? '[]',
+                true
+            ) ?: $defaultAboutFeaturesEn;
+        } else {
+
+            $aboutTitle = $settings->about_title
+                ?: 'Mengapa ' . ($settings->site_name ?? 'Mentawai Realty') . '?';
+
+            $aboutFeatures = json_decode(
+                $settings->about_features ?? '[]',
+                true
+            ) ?: $defaultAboutFeatures;
+        }
 
         return view('home', compact(
             'ranges',
@@ -145,15 +177,15 @@ class HomeController extends Controller
         ));
     }
 
-    public function show(Request $request, string $slug)
+
+    public function show(Request $request, string $locale, string $slug)
     {
-        // Ambil data properti
+        // Ambil properti yang dipublikasikan
         $p = DB::table('properties')
             ->where('slug', $slug)
             ->where('status', 'published')
             ->first();
 
-        // Jika properti tidak ditemukan
         if (!$p) {
             abort(404);
         }
@@ -162,7 +194,6 @@ class HomeController extends Controller
         $viewedKey = 'viewed_properties.' . $p->id;
 
         if (!$request->session()->has($viewedKey)) {
-
             $request->session()->put($viewedKey, now()->timestamp);
 
             DB::table('properties')
@@ -190,46 +221,51 @@ class HomeController extends Controller
             ->orderBy('id')
             ->pluck('image_path');
 
-        // Informasi halaman
-        $settings = [
-            'site_name' => 'Mentawai Realty',
-        ];
+        // Ambil pengaturan website
+        $settings = DB::table('settings')
+            ->select(
+                'site_name',
+                'whatsapp_number',
+                'wa_message_template',
+                'email'
+            )
+            ->first();
 
-        $pageTitle = $p->title . ' - ' . $settings['site_name'];
+        // Informasi halaman
+        $siteName = $settings->site_name ?? 'Mentawai Realty';
+
+        $pageTitle = $p->title . ' - ' . $siteName;
 
         $plain = trim(preg_replace('/\s+/', ' ', (string) $p->description));
-
         $metaDesc = mb_substr($plain, 0, 155);
 
         // URL WhatsApp
-        // Sesuaikan nomor dengan nomor WhatsApp bisnis kamu.
-        $settings = DB::table('settings')
-            ->select('site_name', 'whatsapp_number', 'wa_message_template')
-            ->first();
-
-        $property = DB::table('properties')
-            ->where('slug', $slug)
-            ->first();
-
         $variables = [
-            '{nama}'   => $settings->site_name,
-            '{judul}'  => $property->title,
-            '{lokasi}' => $property->location,
-            '{link}'   => route('property.detail', $property->slug),
+            '{nama}'   => $siteName,
+            '{judul}'  => $p->title,
+            '{lokasi}' => $p->location,
+            '{link}'   => route('property.detail', [
+                'locale' => $locale,
+                'slug' => $p->slug,
+            ]),
         ];
+
+        $messageTemplate = $settings->wa_message_template
+            ?? 'Halo {nama}, saya ingin bertanya tentang properti {judul} di {lokasi}.';
 
         $message = str_replace(
             array_keys($variables),
             array_values($variables),
-            $settings->wa_message_template
+            $messageTemplate
         );
 
-        $waUrl = 'https://wa.me/' . $settings->whatsapp_number
+        $waUrl = 'https://wa.me/' . ($settings->whatsapp_number ?? '')
             . '?text=' . urlencode($message);
 
+        // Rekomendasi properti
         $recommendations = collect();
-        if (in_array($property->availability, ['sold', 'rented'])) {
 
+        if (in_array($p->availability, ['sold', 'rented'], true)) {
             $recommendations = DB::table('properties as p')
                 ->select('p.*')
                 ->selectSub(function ($query) {
@@ -241,9 +277,9 @@ class HomeController extends Controller
                         ->limit(1);
                 }, 'image_path')
                 ->where('p.availability', 'available')
-                ->where('status', 'published')
-                ->where('p.location', $property->location)
-                ->where('p.id', '<>', $property->id)
+                ->where('p.status', 'published')
+                ->where('p.location', $p->location)
+                ->where('p.id', '<>', $p->id)
                 ->orderByDesc('p.created_at')
                 ->limit(4)
                 ->get();
@@ -256,7 +292,8 @@ class HomeController extends Controller
             'pageTitle',
             'metaDesc',
             'waUrl',
-            'recommendations'
+            'recommendations',
+            'locale'
         ));
     }
 }
