@@ -80,7 +80,7 @@
 
         <!-- WhatsApp Button -->
         @if ($p->availability === 'available')
-          <a href="{{ $waUrl }}" target="_blank" rel="noopener noreferrer" data-wa
+          <a href="{{ route('property.click-wa', ['id' => $p->id]) }}" target="_blank" rel="noopener noreferrer" data-wa
             data-property="{{ $p->id }}"
             class="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] px-5 py-4 text-base font-bold text-white shadow-lg transition hover:brightness-95">
 

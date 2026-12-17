@@ -296,4 +296,52 @@ class HomeController extends Controller
             'locale'
         ));
     }
+
+    public function clickWhatsApp(Request $request, $id)
+    {
+        $property = DB::table('properties')
+            ->where('id', $id)
+            ->first();
+
+        if (!$property) {
+            abort(404);
+        }
+
+        $settings = DB::table('settings')->first();
+
+        $message = str_replace(
+            ['{nama}', '{judul}', '{lokasi}', '{link}'],
+            [
+                'Admin',
+                $property->title,
+                $property->location,
+                url('/detail/' . $property->slug)
+            ],
+            $settings->wa_message_template ?? 'Halo, saya tertarik dengan properti ini.'
+        );
+
+        $waUrl = 'https://wa.me/' . ($settings->whatsapp_number ?? '')
+            . '?text=' . urlencode($message);
+
+        $sessionId = substr(
+            hash('sha256', $request->session()->getId()),
+            0,
+            32
+        );
+        $alreadyClicked = DB::table('analytics_logs')
+            ->where('property_id', $property->id)
+            ->where('event_type', 'click_wa')
+            ->where('session_id', $sessionId)
+            ->exists();
+
+        if (!$alreadyClicked) {
+            DB::table('analytics_logs')->insert([
+                'property_id' => $property->id,
+                'event_type' => 'click_wa',
+                'session_id' => $sessionId,
+            ]);
+        }
+
+        return redirect()->away($waUrl);
+    }
 }

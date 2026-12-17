@@ -26,6 +26,8 @@ Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 
 Route::post('/login', [AuthController::class, 'login'])->name('login.process');
 
+Route::get('/property/{id}/click-wa', [HomeController::class, 'clickWhatsApp'])->name('property.click-wa');
+
 Route::middleware(['admin.auth'])->group(function () {
 
     Route::get('/dashboard', [AdminController::class, 'index'])
